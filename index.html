@@ -1,0 +1,292 @@
+<!doctype html>
+<!--
+[다른 기기 접속 설정]
+1. supabase.com에서 프로젝트를 만들고, SQL Editor에 아래 SQL을 실행합니다.
+2. 아래 <script> 맨 위의 SUPABASE_URL, SUPABASE_ANON_KEY에 값을 넣습니다. (service_role 키는 절대 넣지 마세요)
+3. 이 파일을 GitHub 저장소에 index.html로 올리고 Settings > Pages에서 배포합니다.
+
+-- 테스트용: anon 키를 가진 누구나 읽고 쓸 수 있습니다.
+create table kv(room text, key text, value jsonb, primary key(room,key));
+alter table kv enable row level security;
+create policy "open_read" on kv for select using (true);
+create policy "open_insert" on kv for insert with check (true);
+create policy "open_update" on kv for update using (true);
+alter publication supabase_realtime add table kv;
+-->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>트드커 조사</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2310233a%22/%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2214%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%235ce1f2%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M19%2019l7%207%22%20stroke%3D%22%235ce1f2%22%20stroke-width%3D%223%22/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#08111d;--glass:rgba(27,46,68,.6);--line:rgba(130,180,220,.22);--ink:#e4eff8;--mute:#93abc2;--cyan:#5ce1f2;--gold:#f5c65a;--red:#c2485a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#1b3a58,var(--bg) 60%) fixed;background-color:var(--bg);color:var(--ink);font:13px/1.5 system-ui,sans-serif}
+header{margin:8px;padding:8px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;align-items:center}a{color:var(--cyan);text-decoration:none}
+main{display:grid;grid-template-columns:1fr;gap:10px;padding:0 8px 10px}
+@media(min-width:960px){main.tri{grid-template-columns:repeat(3,minmax(0,1fr))}}main.one{max-width:680px;margin:auto}
+section{position:relative;min-width:0;padding:12px;border-radius:22px;background:var(--glass);border:1px solid var(--line);box-shadow:0 14px 34px #0008,inset 0 1px #ffffff14}
+h2{font-size:15px;margin:0 0 8px}
+button,input,select{font:inherit;color:var(--ink);background:#0a1726cc;border:1px solid var(--line);border-radius:12px;padding:5px 10px;max-width:100%}
+button{cursor:pointer;box-shadow:0 2px 6px #0005}button.on{border-color:var(--cyan);color:var(--cyan);background:#12394a}button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--cyan)}
+.row{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0;align-items:center}.row>.grow{flex:1;min-width:120px}
+.card{border:1px solid var(--line);border-radius:16px;padding:8px 10px;margin:7px 0;background:#0b192899}
+small{color:var(--mute)}.log{height:340px;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:10px;background-color:#0a1522}
+.sys{text-align:center;color:var(--gold);margin:10px auto;padding:4px 12px;border-radius:14px;background:#07101bcc}.msg{display:flex;gap:8px;margin:8px 0}
+.av{width:34px;height:34px;border-radius:50%;background:#28475f;object-fit:cover;flex:none;display:grid;place-items:center}
+.say,.act{border-radius:4px 16px 16px 16px;padding:5px 11px;background:#0d1d2eee;border:1px solid var(--line)}.act{font-style:italic;color:var(--mute);border-style:dashed}
+.men{color:var(--gold);font-weight:700}svg{width:100%;display:block}
+.stat{display:flex;gap:6px;align-items:center;margin:3px 0}.stat span{width:52px}.stat b{width:14px;text-align:center}
+.modal{position:absolute;inset:0;z-index:2;border-radius:22px;background:#030810d9;display:grid;place-items:center;padding:16px}.modal>div{background:#172b40;border:1px solid var(--gold);border-radius:22px;padding:20px;text-align:center}
+.rm{fill:#122538;stroke:#5ce1f2;stroke-width:2;cursor:pointer}.rm.lock{fill:#160f18;stroke:var(--red);stroke-dasharray:5 3}.rm.here{fill:#1b4c61}.rm.sel{stroke:var(--gold);stroke-width:4;stroke-dasharray:none}
+.hall{fill:#233a50}.door{fill:var(--gold)}.core{fill:url(#st);stroke:#6f8ca6}svg text{fill:var(--ink);font-size:11px;text-anchor:middle;pointer-events:none}
+.typing{min-height:20px;color:var(--mute)}
+.log{line-height:1.4}.log .msg{margin:6px 0 0;gap:6px}.log .msg.cont{margin-top:2px}.log .msg.me{flex-direction:row-reverse;text-align:right}.log .say,.log .act{width:fit-content;max-width:100%;padding:3px 10px;text-align:left}.log .me .say,.log .me .act{margin-left:auto;border-radius:16px 4px 16px 16px;background:#154257}.gap{width:34px;flex:none}.card.msg{margin:7px 0}
+.log .sys{margin:0 auto;padding:1px 10px;border-radius:6px}.log>.msg+.sys,.log>.sys+.msg{margin-top:5px}
+.roll{font-size:12px;width:fit-content;background:#07101bd9;border-radius:8px;padding:0 8px;margin:1px 0}.roll.me{margin-left:auto}
+.tag{display:inline-block;margin-left:4px;padding:0 7px;border-radius:9px;font-weight:700;color:#06101a}.g0{background:#c77dff}.g1{background:#ff7b8a}.g2{background:#6ee7a0}.g3{background:#f5c65a}
+.rm.hide{fill:url(#ht);stroke:#607285;stroke-dasharray:2 3}.rm.hide.sel{stroke:var(--gold);stroke-dasharray:none}.modal.fix{position:fixed;border-radius:0;z-index:20}
+.log .say,.log .act{white-space:pre-wrap;overflow-wrap:anywhere}textarea{font:inherit;color:var(--ink);background:#0a1726cc;border:1px solid var(--line);border-radius:12px;padding:6px 10px;resize:vertical}.pop{display:flex;gap:4px;flex-wrap:wrap}
+.log .sys{white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content;max-width:100%;margin-inline:auto}
+.stage{position:relative;height:340px;border-radius:18px;overflow:hidden;background:#0a1522}.stage .bg{position:absolute;inset:0}.stage .bg.out{animation:out 1.2s forwards}@keyframes out{to{opacity:0}}.stage .log{position:relative;height:100%;background:none}
+</style></head>
+<body><header id="head"></header><main id="main"></main>
+<script type="module">
+/* ▼ 여기 두 곳만 채우세요. 비워 두면 같은 브라우저의 탭끼리만 연결됩니다. */
+const SUPABASE_URL='';
+const SUPABASE_ANON_KEY='';
+
+// 총괄자 비밀번호의 SHA-256. 바꾸려면 새 해시로 교체하세요.
+const GM_HASH='b5b547d08431cc98bba5def9b3ec9ef3120fc09b26f4e82876dc830384221643';
+// 연결 인터페이스: connect(room,onChange) -> push(changes), push.load()
+const env={VITE_SUPABASE_URL:SUPABASE_URL,VITE_SUPABASE_ANON_KEY:SUPABASE_ANON_KEY};
+const online=!!env.VITE_SUPABASE_URL;
+async function connect(room,onChange){
+  if(env.VITE_SUPABASE_URL){
+    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+    const db=createClient(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_ANON_KEY);
+    await new Promise((ok,no)=>db.channel('room-'+room)
+      .on('postgres_changes',{event:'*',schema:'public',table:'kv',filter:'room=eq.'+room},p=>onChange({[p.new.key]:p.new.value}))
+      .subscribe(s=>s==='SUBSCRIBED'?ok():s==='CHANNEL_ERROR'&&no(new Error('realtime'))));
+    const push=async c=>{const {error}=await db.from('kv').upsert(Object.entries(c).map(([key,value])=>({room,key,value})));if(error)console.error(error)};
+    push.load=async()=>{const all={};for(let from=0;;from+=1000){const {data,error}=await db.from('kv').select('key,value').eq('room',room).order('key').range(from,from+999);if(error)throw error;data.forEach(r=>all[r.key]=r.value);if(data.length<1000)return all}};
+    return push;
+  }
+  // 로컬 폴백: 같은 브라우저의 탭끼리 동기화
+  const name='tdk:'+room,ch=new BroadcastChannel(name),read=()=>JSON.parse(localStorage.getItem(name)||'{}');
+  ch.onmessage=e=>onChange(e.data);
+  const push=c=>{try{localStorage.setItem(name,JSON.stringify({...read(),...c}))}catch(e){console.warn('저장 공간 부족',e)}ch.postMessage(c)};
+  push.load=async()=>read();
+  return push;
+}
+const STATS=['근력','민첩','지능','정신력','행운'];
+/* 방: [id, 이름, x,y,w,h, 문x,문y, 배경색, 무늬] */
+const FLOORS={
+1:{halls:[[8,108,344,34],[150,66,60,14],[165,170,30,20]],core:[135,190,90,52],rooms:[
+['lobby','로비',135,80,90,90,135,125,'#2b5473',0],['dining','식당',8,8,112,100,64,108,'#6b4a2b',1],['lounge','라운지',8,142,112,100,64,142,'#5a3b62',2],['green','온실',240,8,112,100,296,108,'#24613f',3],['cure','치료실',240,142,112,100,296,142,'#2a6265',4],['keeper','관리인실',135,8,90,58,180,66,'#55503a',1]]},
+2:{halls:[[8,105,344,40]],core:[296,145,56,97],rooms:[
+['dormA','A동 숙소',8,8,130,97,73,105,'#3d4670',2],['counsel','심리 상담실',138,8,90,97,183,105,'#4b3f6e',5],['dormB','B동 숙소',228,8,124,97,290,105,'#35506e',2],['seminar','세미나실',8,145,150,97,83,145,'#514a36',1],['pharm','약제실',158,145,80,97,198,145,'#2b6256',4],['store','창고',238,145,58,97,267,145,'#4a4038',1]]},
+3:{halls:[[8,105,344,40]],core:[278,145,74,97],rooms:[
+['exam','정밀 검사실',8,8,150,97,83,105,'#1f5a70',4],['iso','격리 관찰실',158,8,110,97,213,105,'#6e2636',5],['director','원장실',268,8,84,97,310,105,'#5c3d25',0],['archive','기록 보관실',8,145,130,97,73,145,'#3c3f5c',1],['security','보안 관제실',138,145,140,97,208,145,'#1d4a4a',0]]}};
+const ROOM={};Object.entries(FLOORS).forEach(([f,v])=>v.rooms.forEach(r=>ROOM[r[0]]={f:+f,name:r[1],color:r[8],motif:r[9]}));
+const ART={
+entrance:['#34465c','#0b1119','#a9c4dd',200,120,'M110 340V100Q200 10 290 100V340M200 55V340M175 215h12M213 215h12M40 340L110 280M360 340L290 280'],
+lobby:['#1f5d86','#0a1a2c','#9fe3ff',200,70,'M40 340V100M80 340V100M320 340V100M360 340V100M25 100h70M305 100h70M200 0V60M140 80Q200 130 260 80M140 80v22M200 105v24M260 80v22'],
+dining:['#8a4b22','#24120a','#ffc27a',200,190,'M40 260H360L390 300H10ZM60 300v40M340 300v40M120 260v-45M200 260v-60M280 260v-45M120 208q-8-12 0-22q8 10 0 22M200 193q-8-12 0-22q8 10 0 22M280 208q-8-12 0-22q8 10 0 22'],
+lounge:['#6d2f68','#1b0c22','#ff9fd6',320,150,'M40 300V225Q40 205 60 205H250Q270 205 270 225V300ZM40 250H270M155 205V250M320 340V170M285 170h70l-15-50h-40Z'],
+green:['#1f7a46','#06231a','#a6f7b0',200,30,'M0 150Q200-70 400 150M0 150H400M80 62V150M200 40V150M320 62V150M60 340Q20 240 100 220Q110 310 60 340M75 340Q140 230 190 265Q150 340 75 340M330 340Q270 230 360 180Q400 290 330 340M330 340L355 215'],
+cure:['#2b8a87','#082427','#c4fff6',180,110,'M40 270H270V298H40ZM40 225V340M270 270V340M60 270v-22h55v22M320 340V110M300 110h40M308 122h24v50h-24ZM320 172Q305 240 240 265M165 55h30v30h30v30h-30v30h-30v-30h-30v-30h30Z'],
+keeper:['#6e5f2a','#1c180b','#ffe38a',200,130,'M70 55H330V235H70ZM120 85a15 15 0 1 0 .1 0M120 115v65h16M200 85a15 15 0 1 0 .1 0M200 115v80h16M280 85a15 15 0 1 0 .1 0M280 115v52h16M30 285H370'],
+dormA:['#3a4a9a','#0d1030','#b7c3ff',300,120,'M40 340V60M180 340V60M40 160H180M40 275H180M60 160v-26h45v26M60 275v-26h45v26M245 70h110v110H245ZM300 70v110M245 125h110'],
+dormB:['#2d6f9e','#0a1830','#ffe9a8',110,100,'M220 340V100M380 340V100M220 190H380M220 295H380M320 190v-26h45v26M50 50h120v130H50ZM110 50v130M140 75a22 22 0 1 0 6 40a30 30 0 0 1-6-40M80 90h2M95 140h2'],
+counsel:['#5b3f91','#150f2b','#dcc4ff',200,100,'M50 340V190H80V270H140V340M350 340V190H320V270H260V340M200 55a45 45 0 1 0 .1 0M200 70v30l22 12M170 340Q200 290 230 340'],
+seminar:['#2f5c45','#0d1c15','#e9e4c6',200,100,'M55 35H345V175H55ZM85 75h120M85 105h190M85 135h70M240 135l20-20 20 20M30 240h90v12H30ZM155 240h90v12h-90ZM280 240h90v12h-90ZM75 252v55M200 252v55M325 252v55'],
+pharm:['#177a62','#062019','#8dffd8',200,160,'M30 110H370M30 210H370M30 310H370M60 110V70h10V52h16v18h10v40M140 110V80h34v30M260 110V55h24v55M90 210v-52h34v52M190 210v-35a24 24 0 0 1 48 0v35M300 210v-65h28v65M70 290a10 10 0 1 0 .1 0M250 310v-40h40v40'],
+store:['#6b4327','#170f0a','#d9a877',330,60,'M25 340V240h105v100M25 240l105 100M130 240L25 340M130 340V270h85v70M55 240V165h85v75M55 165l85 75M250 340V215h125v125M250 215l125 125M0 70L90 0M0 40L45 0M0 110Q70 80 90 0'],
+exam:['#0f6f96','#04141f','#6ff5ff',200,40,'M40 85H360V230H40ZM55 165h80l15-48 20 85 18-58 12 21h145M200 230v45M140 275h120M200 0v28M140 60Q200 0 260 60Z'],
+iso:['#8e1f35','#1d060c','#ff8d9e',200,150,'M40 60H360V245H40ZM80 60V245M120 60V245M280 60V245M320 60V245M200 115a20 20 0 1 0 .1 0M165 245Q165 160 200 160T235 245M40 280H360M60 30h60M280 30h60'],
+director:['#7a3b1d','#1b0b08','#ffd08a',200,90,'M95 30H305V190H95ZM200 30v160M95 110h210M95 30Q140 110 95 190M305 30Q260 110 305 190M60 255H340V278H60ZM85 278v62M315 278v62M165 255v-55q35-25 70 0v55'],
+archive:['#4a4672','#11101f','#d8cba0',200,20,'M20 30V340M200 30V340M380 30V340M20 100H380M20 180H380M20 260H380M40 100V50M56 100V44M76 100l20-55M230 100V55M252 100V46M45 180v-58M120 180v-50M138 180v-62M300 260v-55M320 260v-64M345 260l-18-58M90 340v-60M110 340v-55'],
+security:['#0d5a52','#031312','#5dffb0',200,120,'M25 45h105v72H25ZM148 45h105v72H148ZM271 45h105v72H271ZM25 137h105v72H25ZM148 137h105v72H148ZM271 137h105v72H271ZM200 62q-34 20 0 38q34-18 0-38M200 74a7 7 0 1 0 .1 0M40 175l20-18 18 24 30-30M15 270H385M60 270v-20h100v20']};
+const bg=id=>{const [top,bottom,line,x,y,d]=ART[id]||ART.entrance,svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient><radialGradient id="b"><stop stop-color="${line}" stop-opacity=".45"/><stop offset="1" stop-color="${line}" stop-opacity="0"/></radialGradient></defs><rect width="400" height="340" fill="url(#a)"/><circle cx="${x}" cy="${y}" r="150" fill="url(#b)"/><path d="${d}" fill="none" stroke="${line}" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+return `background:linear-gradient(#040a1233,#040a1233),url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g,'%27')}') center/cover`};
+const loc=()=>S.room?`${ROOM[S.room].f}F ${ROOM[S.room].name}`:'1F 출입구';
+const mk=(name,s,status='',freeName='',free=0)=>({name,status,stats:s,freeName,free,img:'',muted:false});
+const S={codes:[],p:{gm:mk('총괄자',[0,0,0,0,0])},slots:[null,null,null,null],subs:[],inv:{},obs:{},epoch:0,room:null,seen:{},unlocked:{},msgs:[],typing:{},pend:{},targets:new Set()};
+
+const U={};['gm','play','watch'].forEach(k=>U[k]={tab:'map',view:1,sel:null,kind:'say',draft:'',slot:0,obs:'',code:'',obsName:'',list:false,mode:'sys',stat:0,form:null,edit:'',err:''});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(a,k,v,label,on,off)=>`<button data-a="${a}" data-k="${k}" data-v="${v}" class="${on?'on':''}" ${off?'disabled':''}>${label}</button>`;
+
+/* 권한: 실제 서비스에서는 같은 규칙을 서버(RLS/Security Rules)에서 검사 */
+const subId=()=>{const v=S.inv[U.watch.obs];return S.subs.includes(v)?v:null};
+const actor=k=>k==='gm'?(U.gm.mode==='sys'?'sys':'gm'):k==='play'?myPlay():subId();
+const myPlay=()=>{const id=S.slots[U.play.slot];return SES?.role==='play'&&id!==SES.pid?null:id};
+const rid=()=>Math.random().toString(36).slice(2,8);
+const seesAll=k=>k==='gm'||(k==='watch'&&!!subId());
+const nameOf=id=>id==='sys'?'시스템':S.p[id].name;
+const isStaff=id=>id==='gm'||id[0]==='s';
+const visible=(id,k)=>!isStaff(id)||!!S.p[id].pub||seesAll(k);
+const statName=(id,i)=>i<5?STATS[i]:(S.p[id]?.freeName||'자유');
+const mentions=k=>['시스템','all',...['gm',...S.subs,...S.slots.filter(Boolean)].filter(i=>visible(i,k)).map(nameOf)];
+let ac,muted=false;
+const SOUND={chat:[660],req:[520,520],win:[523,659,880],crit:[659,880,1109,1319],fail:[330,247],fumble:[165,123,82]};
+function beep(type='chat'){if(muted)return;try{ac=ac||new AudioContext();ac.resume();SOUND[type].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.085);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
+function post(id,kind,text,snd,extra){S.msgs.push({mid:Date.now()+'-'+Math.random().toString(36).slice(2,7),id,kind,text,snd,...extra});beep(snd)}
+const av=p=>p.img?`<img class="av" src="${p.img}" alt="">`:`<span class="av">${esc(p.name[0])}</span>`;
+const card=p=>`<div class="card msg">${av(p)}<div><b>${esc(p.name)}</b> ${p.status?`<small>상태이상: ${esc(p.status)}</small>`:''}<br><small>${STATS.map((n,i)=>n+' '+p.stats[i]).join(', ')}</small>${p.freeName||p.free?`<br><small>[자유] ${esc(p.freeName||'이름 없음')} ${p.free}</small>`:''}</div></div>`;
+const rich=t=>{let h=esc(t)+(t.endsWith('\n')?'\u200b':'');['시스템','all',...Object.values(S.p).map(p=>p.name)].sort((a,b)=>b.length-a.length).forEach(n=>h=h.split('@'+esc(n)).join(`<span class="men">&#64;${esc(n)}</span>`));return h};
+function form(k,p){const u=U[k];u.form=u.form||{name:p?.name||'',status:p?.status||'',free:p?.free||0,freeName:p?.freeName||'',stats:p?[...p.stats]:[0,0,0,0,0],img:p?.img||''};const f=u.form,left=17-f.stats.reduce((a,b)=>a+b);
+const inp=(key,label)=>`<div class="row"><label class="grow">${label}<br><input style="width:100%" data-f="${key}" data-k="${k}" value="${esc(f[key])}"></label></div>`;
+return `<div class="card">${inp('name','이름')}${k==='gm'?inp('status','상태이상 (총괄자 전용)'):''}<b>남은 포인트 ${left} / 17</b>${STATS.map((n,i)=>`<div class="stat"><span>${n}</span>${btn('st',k,i+':-1','-',0,f.stats[i]<=0)}<b>${f.stats[i]}</b>${btn('st',k,i+':1','+',0,f.stats[i]>=5||left<=0)}</div>`).join('')}<div class="card">${inp('freeName','자유 스탯 이름 (17pt와 별도)')}<div class="stat"><span>${esc(f.freeName||'자유')}</span>${btn('fs',k,-1,'-',0,f.free<=0)}<b>${f.free}</b>${btn('fs',k,1,'+',0,f.free>=5)}</div></div><div class="row"><label>사진 <input type="file" accept="image/*" data-img="${k}"></label>${btn('save',k,'',p?'수정 저장':'프로필 확정')}</div></div>`}
+function readForm(k){const f=U[k].form;if(!f.name.trim())return U[k].err='이름을 입력하세요.',null;return {name:f.name.trim(),status:f.status,free:f.free,freeName:f.freeName.trim(),stats:[...f.stats],img:f.img}}
+
+function map(k){const u=U[k],all=seesAll(k),fl=FLOORS[u.view],[cx,cy,cw,ch]=fl.core;
+const rect=(c,[x,y,w,h])=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+const rooms=fl.rooms.map(([id,,x,y,w,h,dx,dy])=>{const seen=S.seen[id],free=S.unlocked[id],here=S.room===id,side=id==='lobby',tx=x+w/2,ty=y+h/2;
+return `<rect class="rm ${!seen?'hide':free?'':'lock'} ${here?'here':''} ${u.sel===id?'sel':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8" data-a="room" data-k="${k}" data-v="${id}"/><rect class="door" x="${side?dx-3:dx-11}" y="${side?dy-11:dy-3}" width="${side?6:22}" height="${side?22:6}" rx="2"/><text x="${tx}" y="${ty-6}">${!seen?'? 비공개':free?'':'🔒 잠금'}</text><text x="${tx}" y="${ty+10}">${seen||all?esc(ROOM[id].name):''}</text>${here?`<text x="${tx}" y="${ty+25}">● 현재</text>`:''}`}).join('');
+const gate=u.view===1?`<rect class="door" x="4" y="108" width="7" height="34"/><text x="38" y="129">◀ 출입구</text>`:'';
+let h=`<div class="row">${[1,2,3].map(f=>btn('floor',k,f,f+'F',u.view==f)).join('')}</div><div class="card"><svg viewBox="0 0 360 250"><defs><pattern id="st" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 4H8" stroke="#6f8ca6"/></pattern><pattern id="ht" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#10151d"/><path d="M0 8L8 0" stroke="#37424f"/></pattern></defs>${fl.halls.map(r=>rect('hall',r)).join('')}${rect('core',fl.core)}${rooms}${gate}<text x="${cx+cw/2}" y="${cy+ch/2+4}">계단·EV</text></svg></div><small>빗금: 비공개, 붉은 점선: 잠금, 청록: 공개</small>`;
+if(k==='gm'){const s=u.sel;if(s){const seen=S.seen[s];h+=`<div class="row"><input class="grow" data-rn value="${esc(ROOM[s].name)}" aria-label="방 이름">${btn('rename',k,'','이름 저장')}</div><div class="row">${btn('open',k,'',seen?'공개됨 (되돌릴 수 없음)':'방 공개',0,seen)}${btn('lock',k,'',S.unlocked[s]?'잠그기':'잠금 해제',0,!seen)}${btn('move',k,'','전원 이동',0,(seen&&!S.unlocked[s])||S.room===s)}</div>`}else h+='<div><small>방을 누르면 관리할 수 있습니다.</small></div>'}
+return h}
+function chat(k){const u=U[k],id=actor(k),me=k==='gm'?'gm':id;
+let prev=null;const log=S.msgs.map(m=>{const key=m.id==='sys'?null:m.id+m.kind,cont=key&&key===prev;prev=key;
+if(!key)return `<div class="sys">${rich(m.text)}</div>`;
+const p=S.p[m.id],show=visible(m.id,k);
+const text=m.kind==='roll'?`${esc(m.text)}<span class="tag g${['대성공','대실패','성공','실패'].indexOf(m.grade)}">${m.grade}</span>`:rich(m.text);
+return `<div class="msg ${m.id===me?'me':''} ${cont?'cont':''}">${cont?'<span class="gap"></span>':av(show?p:{name:p.name})}<div style="flex:1;min-width:0">${cont?'':`<b>${esc(p.name)}</b> ${show&&p.status?`<small>${esc(p.status)}</small>`:''}`}<div class="${m.kind==='act'?'act':'say'}">${text}</div></div></div>`}).join('')||'<small>아직 대화가 없습니다.</small>';
+let h=`<div class="row"><b>📍 ${esc(loc())}</b></div><div class="stage"><div class="bg" style="${bg(S.room)}"></div>${Date.now()-fade.at<1200?`<div class="bg out" style="${bg(fade.from)};animation-delay:-${Date.now()-fade.at}ms"></div>`:''}<div class="log">${log}</div></div><div class="typing" data-t="${k}"></div>`;
+if(!id)return h+'<small>읽기 전용입니다.</small>';
+if(k==='gm'){const who=[...S.slots.filter(Boolean),...S.subs];h+=`<div class="row">판정 대상 ${btn('all',k,'','@all',who.every(i=>S.targets.has(i)))}${who.map(i=>btn('tg',k,i,esc(S.p[i].name),S.targets.has(i))).join('')}</div>`}
+if(S.pend[id]!=null)h+=`<div class="row">${btn('judge',k,'',`🎲 ${esc(statName(id,S.pend[id]))} 판정 굴리기`,1)}</div>`;
+if(S.p[id]?.muted)return h+'<small>총괄자가 채팅을 차단했습니다.</small>';
+h+='<div class="row">';
+if(k==='gm')h+=btn('mode',k,'sys','시스템',u.mode==='sys')+btn('mode',k,'char','총괄자 캐릭터',u.mode==='char');
+if(id!=='sys')h+=btn('kind',k,'say','대사',u.kind==='say')+btn('kind',k,'act','행동',u.kind==='act');
+h+=`</div><div class="row"><textarea class="grow" rows="2" data-d="${k}" placeholder="내용 입력 (@로 지목, Shift+Enter 줄바꿈)" aria-label="채팅 입력">\n${esc(u.draft)}</textarea>${btn('send',k,'','전송')}</div><div class="pop" data-pop="${k}"></div><div class="row"><select data-s="stat" data-k="${k}" aria-label="스탯">${[...STATS,'자유'].map((n,i)=>`<option value="${i}" ${u.stat==i?'selected':''}>${i===5&&S.p[id]?`자유: ${esc(statName(id,5))} ${S.p[id].free}`:n}</option>`).join('')}</select>`;
+if(k==='gm')h+=btn('req',k,'','판정 요청',0,!S.targets.size);
+if(id!=='sys')h+=btn('dice',k,'','🎲 다이스');
+return h+'</div>'}
+function body(k){const u=U[k];let h='';
+if(k==='gm'){const ids=[...S.slots.filter(Boolean),...S.subs,'gm',...Object.keys(S.p).filter(i=>S.p[i].out)],used=Object.keys(S.inv).length;
+h+=`<h2>👑 총괄자</h2><small>초대 코드 ${S.codes.join(' / ')}</small><div class="row">${btn('list',k,'',`관찰자 목록 (${Object.keys(S.obs).filter(n=>!S.p[S.inv[n]]).length}) ${u.list?'▴':'▾'}`,u.list)}<small>부괄자 ${S.subs.length}/2</small></div>`;
+if(u.list)h+=`<div class="card">${Object.keys(S.obs).filter(n=>!S.p[S.inv[n]]).map(n=>`<div class="row"><span class="grow">${esc(S.obs[n])}</span>${btn('invite',k,n,S.inv[n]?'응답 대기':'부괄자 위임 요청',0,!!S.inv[n]||used>=2)}</div>`).join('')}</div>`;
+h+=[...S.slots.filter(Boolean),...S.subs].map(i=>`<div class="row"><span class="grow">${i[0]==='s'?'부괄자':'조사자'} ${esc(S.p[i].name)}</span>${btn('demote',k,i,'관찰자로 전환')}</div>`).join('')+`<div class="row">${btn('reset',k,'','방 완전 초기화')}</div>`;
+h+=`<div class="row"><label for="ed">프로필 수정:</label><select id="ed" class="grow" data-s="edit" data-k="gm"><option value="">대상 선택</option>${ids.map(i=>`<option value="${i}" ${u.edit===i?'selected':''}>${esc(S.p[i].name)}${S.p[i].out?' (관찰자 전환됨)':''}</option>`).join('')}</select></div>`;
+if(u.edit)h+=(u.edit!=='gm'?btn('mute',k,'',S.p[u.edit].muted?'채팅 해제':'채팅 차단'):'')+form(k,S.p[u.edit])}
+if(k==='play'){const id=myPlay();h+=`<h2>👤 조사자</h2>`;
+if(!id){if(!u.ok)return h+`<div class="row"><input data-code data-u="code" data-k="play" value="${esc(u.code)}" aria-label="초대 코드" placeholder="초대 코드 4글자">${btn('join',k,'','입장')}</div><small>${esc(u.err)}</small>`;return h+form(k)+`<div>${esc(u.err)}</div>`}
+h+=card(S.p[id])+'<small>입장 후 수정 불가 (총괄자만 수정)</small>'}
+if(k==='watch'){const id=subId(),st=S.inv[u.obs];h+=`<h2>👁 ${id?'부괄자':'관찰자'} ${esc(S.obs[u.obs]||'')}</h2>`;
+if(!S.obs[u.obs])return h+`<div class="row"><input data-u="obsName" data-k="watch" value="${esc(u.obsName)}" placeholder="이름">${btn('enter',k,'','관찰 입장')}</div>`;
+if(st==='ask')h+=`<div class="modal" role="dialog" aria-modal="true"><div><b>부괄자 권한 도착</b><p>수락하시겠습니까?</p>${btn('yes',k,'','YES')} ${btn('no',k,'','NO')}</div></div>`;
+if(st==='form')return h+form(k)+`<div>${esc(u.err)}</div>`;
+h+=id?card(S.p[id]):'<small>읽기 전용. 지도는 공개된 구역만 보입니다.</small>'}
+const own=k==='gm'?'gm':k==='watch'?subId():null;
+if(own)h+=`<div class="row">${btn('pub',k,own,S.p[own].pub?'내 캐릭터: 공개':'내 캐릭터: 비공개',S.p[own].pub)}</div>`;
+if(k!=='gm')h+=`<div class="row">${btn('roster',k,'',u.roster?'캐릭터 목록 ▴':'캐릭터 목록 ▾')}</div>${u.roster?['gm',...S.subs,...S.slots.filter(Boolean)].filter(i=>visible(i,k)).map(i=>card(S.p[i])).join(''):''}`;
+h+=`<div>${esc(u.err)}</div><div class="row">${btn('tab',k,'map','지도 보기',u.tab==='map')}${btn('tab',k,'chat','채팅 치기',u.tab==='chat')}</div>`;
+return h+(u.tab==='map'?map(k):chat(k))}
+let SES=JSON.parse(sessionStorage.getItem('tdk-session')||'null'),push=null,last={},composing=false,dirty=false,fade={at:0,from:null},shown,landing={mode:'',err:'',room:new URLSearchParams(location.search).get('room')||''};
+const ask=c=>c.a==='demote'?`${S.p[c.id].name}을(를) 관찰자로 전환할까요?${c.id[0]==='p'?' 초대 코드가 새로 발급됩니다.':''}`:c.a==='reset'?'맵, 채팅, 프로필, 배정, 초대 코드를 모두 지웁니다. 계속할까요?':c.a==='reset2'?'되돌릴 수 없습니다. 아래에 "초기화"를 입력하고 예를 누르세요.':`${ROOM[c.id].name}: ${c.a==='open'?'이 방을 공개할까요? 다시 비공개로 되돌릴 수 없습니다.':'전원을 이동할까요?'+(S.seen[c.id]?'':' 방이 공개되며 되돌릴 수 없습니다.')}`;
+const newCode=()=>{let c;do c=rnd(4);while(S.codes.includes(c));return c};
+function demote(id){const p=S.p[id],i=S.slots.indexOf(id);if(i>=0){S.slots[i]=null;S.codes[i]=newCode();}else{S.subs=S.subs.filter(x=>x!==id);delete S.inv[p.uid]}p.out=true;S.obs[p.uid]=p.name;delete S.pend[id];delete S.typing[id];S.targets.delete(id)}
+const NAMES=Object.fromEntries(Object.entries(ROOM).map(([i,r])=>[i,r.name]));
+function resetRoom(){for(const t in MAPS)for(const i in MAPS[t])if(t!=='p'||i!=='gm')delete MAPS[t][i];S.p.gm=mk('총괄자',[0,0,0,0,0]);S.slots.fill(null);S.subs=[];S.msgs=[];S.room=null;S.epoch=Date.now();S.codes=[];while(S.codes.length<4)S.codes.push(newCode());for(const i in NAMES)ROOM[i].name=NAMES[i];S.targets.clear();U.gm.edit='';U.gm.sel=null;U.gm.form=null;U.gm.word=''}
+const keep=()=>sessionStorage.setItem('tdk-session',JSON.stringify(SES));
+const views=()=>[SES.role];
+const MAPS={p:S.p,inv:S.inv,obs:S.obs,seen:S.seen,unlocked:S.unlocked,pend:S.pend,typing:S.typing};
+function flat(){const o={epoch:S.epoch,codes:S.codes,room:S.room,subs:S.subs};for(const t in MAPS)for(const i in MAPS[t])o[t+':'+i]=MAPS[t][i];S.slots.forEach((v,i)=>o['slot:'+i]=v);for(const i in ROOM)o['name:'+i]=ROOM[i].name;S.msgs.forEach(m=>o['m:'+m.mid]=m);return o}
+function commit(){if(!push)return;const f=flat(),out={};for(const k of new Set([...Object.keys(f),...Object.keys(last)])){const j=JSON.stringify(f[k]??null);if(j!==last[k]){out[k]=f[k]??null;last[k]=j}}if(Object.keys(out).length)push(out)}
+function apply(changes,live){let added;for(const [key,v] of Object.entries(changes)){last[key]=JSON.stringify(v);const [t,i]=key.split(':');const val=t==='typing'&&v?(live?Date.now()+2500:0):v;
+if(t==='m'){if(!v)S.msgs=S.msgs.filter(m=>m.mid!==i);else if(!S.msgs.some(m=>m.mid===i)){S.msgs.push(v);added=v}}else if(t==='slot')S.slots[i]=v;else if(t==='name')ROOM[i].name=v;else if(MAPS[t]){val===null?delete MAPS[t][i]:MAPS[t][i]=val}else S[t]=v}
+S.msgs.sort((a,b)=>a.mid.localeCompare(b.mid));if(live){if(added)beep(added.snd);Object.keys(changes).every(k=>k.startsWith('typing:'))?typing():render()}}
+function steps(){if(muted)return;try{ac=ac||new AudioContext();ac.resume();for(let n=0;n<4;n++){const len=ac.sampleRate*.09|0,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type='lowpass';f.frequency.value=n%2?420:560;g.gain.value=.35;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+n*.27)}}catch(e){}}
+async function open(room,fresh){push=await connect(room,c=>apply(c,true));const data=await push.load();last={};if(!fresh){for(const [k,v] of Object.entries(flat()))last[k]=JSON.stringify(v);apply(data)}shown=S.room}
+function render(){if(composing){dirty=true;return}commit();
+if(!SES)return renderLanding();
+if(SES.role!=='gm'&&(SES.epoch||0)!==S.epoch){sessionStorage.removeItem('tdk-session');location.reload();return}
+if(SES.role==='play'&&S.p[SES.pid]?.out){SES={room:SES.room,role:'watch',uid:SES.uid,epoch:SES.epoch};U.watch.obs=SES.uid;U.play.draft='';keep()}
+if(shown!==S.room){fade={at:Date.now(),from:shown};shown=S.room;steps()}
+const a=document.activeElement,sel=a?.dataset?.d?`[data-d="${a.dataset.d}"]`:a?.dataset?.u?`[data-u="${a.dataset.u}"]`:null,pos=sel&&a.selectionStart,v=views(),c=U.gm.confirm;
+$('#head').innerHTML=`<b>트드커 조사</b><span>단체 위치: ${esc(loc())}</span><small>방 코드 ${esc(SES.room)}</small><button data-a="sound">효과음 ${muted?'꺼짐':'켜짐'}</button><button data-a="leave">나가기</button>`;
+$('#main').className=v.length>1?'tri':'one';
+$('#main').innerHTML=v.map(k=>`<section>${body(k)}${k==='gm'&&c?`<div class="modal fix" role="dialog" aria-modal="true"><div><b>트드커 조사</b><p>${esc(ask(c))}</p>${c.a==='reset2'?'<div class="row"><input id="rs" class="grow" data-u="word" data-k="gm" value="'+esc(U.gm.word||'')+'" placeholder="초기화"></div>':''}${btn('ok','gm','','예')} ${btn('cancel','gm','','아니오')}</div></div>`:''}</section>`).join('');
+document.querySelectorAll('.log').forEach(e=>e.scrollTop=e.scrollHeight);typing();
+if(sel){const e=$(sel);if(e){e.focus();e.setSelectionRange(pos,pos)}}}
+function renderLanding(){const l=landing,f=(id,ph,type='text',val='')=>`<div class="row"><input class="grow" id="${id}" type="${type}" placeholder="${ph}" value="${esc(val)}"></div>`,b=(v,t)=>`<button data-l="${v}" class="${l.mode===v?'on':''}">${t}</button>`;
+$('#head').innerHTML='<b>트드커 조사</b>';$('#main').className='one';
+$('#main').innerHTML=`<section><h2>트드커 조사</h2><div class="row">${b('make','방 만들기')}${b('join','방 입장')}</div>${l.mode==='make'?f('pw','비밀번호','password')+b('go-gm','총괄자로 입장'):''}${['join','play','watch'].includes(l.mode)?`<div class="row">${b('play','조사자')}${b('watch','관찰자')}</div>`:''}${l.mode==='play'||l.mode==='watch'?(new URLSearchParams(location.search).get('room')?'':f('rc','방 코드','text',l.room))+(l.mode==='play'?f('ic','초대 코드')+b('go-play','입장'):f('nm','이름')+b('go-watch','입장')):''}<div>${esc(l.err)}</div>${online?'':'<small>로컬 테스트 모드: 다른 기기와는 연결되지 않습니다.</small>'}</section>`}
+async function sha(t){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[x%24]).join('');
+async function enter(mode){const val=id=>$('#'+id)?.value.trim()||'',room=(val('rc')||landing.room).toUpperCase();
+if(mode==='go-gm'){if(await sha(val('pw'))!==GM_HASH)return '비밀번호가 다릅니다.';const meta=await connect('META',()=>{});let id=(await meta.load()).current;if(id)await open(id,false);
+if(!id||!S.codes.length){id=id||rnd(6);S.codes=[];while(S.codes.length<4)S.codes.push(newCode());await open(id,true);await meta({current:id})}SES={room:id,role:'gm'}}
+else{const code=val('ic').toUpperCase(),name=val('nm');await open(room,false);if(!S.codes.length)return '방을 찾을 수 없습니다.';
+if(mode==='go-play'){const i=S.codes.indexOf(code);if(i<0)return '없는 초대 코드입니다.';if(S.slots[i])return '이미 사용 중인 코드입니다.';SES={room,role:'play',slot:i,code,uid:rnd(8),epoch:S.epoch};U.play.slot=i;U.play.ok=true}
+else{if(!name)return '이름을 입력하세요.';const uid=rnd(8);S.obs[uid]=name;U.watch.obs=uid;SES={room,role:'watch',uid,epoch:S.epoch}}}keep();render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if(!b)return;const v=b.dataset.l;if(!v.startsWith('go-')){landing.mode=v;landing.err='';return render()}
+try{landing.err=await enter(v)||''}catch(x){landing.err='연결 실패: '+x.message}if(landing.err)render()});
+function typing(){const now=Date.now();document.querySelectorAll('[data-t]').forEach(el=>{const me=actor(el.dataset.t),ids=Object.keys(S.typing).filter(i=>S.typing[i]>now&&i!==me);
+const names=ids.filter(i=>i!=='sys').map(i=>visible(i,el.dataset.t)?nameOf(i):'누군가');el.textContent=[ids.includes('sys')?'시스템이 입력 중입니다...':'',names.length?names.join(', ')+'님이 말을 고르는 중입니다...':''].join(' ').trim()})}
+setInterval(typing,500);
+
+function roll(id,i){const d=1+Math.random()*10|0,t=d+(i<5?S.p[id].stats[i]:S.p[id].free),g=t<=1?'대실패':t<=7?'실패':t<=14?'성공':'대성공';
+post(id,'roll',`${nameOf(id)} (${statName(id,i)} ${t})`,{대실패:'fumble',실패:'fail',성공:'win',대성공:'crit'}[g],{grade:g})}
+function send(k){const u=U[k],id=actor(k),t=u.draft;if(!id||!t.trim()||S.p[id]?.muted)return;post(id,u.kind,t);u.draft='';delete S.typing[id];render()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+const {a,k,v}=el.dataset,u=U[k],id=k&&actor(k);if(u)u.err='';
+if(a==='sound')muted=!muted;
+else if(a==='leave'){sessionStorage.removeItem('tdk-session');location.reload();return}
+
+else if(a==='send')return send(k);
+else if(a==='tab'||a==='kind'||a==='mode')u[a]=v;
+else if(a==='floor'){u.view=+v;u.sel=null}
+else if(a==='room'){if(k!=='gm')return;u.sel=v}
+else if(a==='rename'){const n=$('[data-rn]').value.trim();if(n)ROOM[u.sel].name=n}
+else if(a==='open'||a==='move')u.confirm={a,id:u.sel};
+else if(a==='cancel')u.confirm=null;
+else if(a==='demote')u.confirm={a,id:v};
+else if(a==='reset')u.confirm={a};
+else if(a==='ok'&&u.confirm.a==='demote'){const i=u.confirm.id;u.confirm=null;demote(i)}
+else if(a==='ok'&&u.confirm.a==='reset')u.confirm={a:'reset2'};
+else if(a==='ok'&&u.confirm.a==='reset2'){if($('#rs').value.trim()!=='초기화')u.err='확인 문구가 다릅니다.';else{u.confirm=null;resetRoom()}}
+else if(a==='ok'){const {a:act,id:r}=u.confirm;u.confirm=null;S.seen[r]=true;if(act==='move'){S.unlocked[r]=true;S.room=r;Object.values(U).forEach(x=>x.view=ROOM[r].f);post('sys','',`${loc()}(으)로 이동했습니다.`)}}
+else if(a==='lock'){if(S.seen[u.sel])S.unlocked[u.sel]=!S.unlocked[u.sel]}
+else if(a==='fs'){u.form.free=Math.min(5,Math.max(0,u.form.free+ +v))}
+else if(a==='st'){const [i,d]=v.split(':').map(Number),s=u.form.stats,n=s[i]+d;if(n>=0&&n<=5&&(d<0||s.reduce((x,y)=>x+y)<17))s[i]=n}
+else if(a==='tg')S.targets.has(v)?S.targets.delete(v):S.targets.add(v);
+else if(a==='all'){const ids=[...S.slots.filter(Boolean),...S.subs],on=ids.every(i=>S.targets.has(i));S.targets=new Set(on?[]:ids)}
+else if(a==='req'){S.targets.forEach(i=>S.pend[i]=u.stat);post('sys','',`${[...S.slots.filter(Boolean),...S.subs].every(i=>S.targets.has(i))?'@all':[...S.targets].map(i=>'@'+nameOf(i)).join(' ')} (${STATS[u.stat]||'자유'}) 판정!`,'req');S.targets.clear()}
+else if(a==='judge'){roll(id,S.pend[id]);delete S.pend[id]}
+else if(a==='dice'){if(!S.p[id].muted)roll(id,u.stat)}
+else if(a==='mute'){const p=S.p[u.edit];p.muted=!p.muted}
+else if(a==='pub'){if(v===(k==='gm'?'gm':subId()))S.p[v].pub=!S.p[v].pub}
+else if(a==='roster')u.roster=!u.roster;
+else if(a==='list')u.list=!u.list;
+else if(a==='invite'){S.inv[v]='ask';}
+else if(a==='enter'){const n=u.obsName.trim();if(n){u.obs=Math.random().toString(36).slice(2,8);S.obs[u.obs]=n;SES.uid=u.obs;keep()}}
+else if(a==='yes'){S.inv[u.obs]='form';u.form=null}
+else if(a==='no')delete S.inv[u.obs];
+else if(a==='slot'){u.slot=+v;u.ok=false;u.form=null;u.draft=''}
+else if(a==='join'){const i=S.codes.indexOf($('[data-code]').value.trim().toUpperCase());if(i<0)u.err='없는 코드입니다.';else if(S.slots[i])u.err='이미 사용 중인 코드입니다.';else{u.slot=i;u.ok=true;u.form=null}}
+else if(a==='save'){const p=readForm(k);if(p){if(k==='gm')Object.assign(S.p[u.edit],p);else{if(k==='play'&&(S.slots[u.slot]||SES.role==='play'&&SES.code!==S.codes[u.slot])){u.err='이 초대 코드는 더 이상 쓸 수 없습니다.';return render()}
+const nid=(k==='play'?'p'+u.slot:'s'+u.obs)+'-'+rid(),uid=k==='watch'?u.obs:SES.role==='play'?SES.uid:rid();S.p[nid]={...p,muted:false,uid};if(k==='play'){S.slots[u.slot]=nid;if(SES.role==='play'){SES.pid=nid;keep()}}else{S.subs.push(nid);S.inv[u.obs]=nid}u.form=null}}}
+render()});
+document.addEventListener('input',e=>{const t=e.target,{d,f,k}=t.dataset;
+if(d){U[d].draft=t.value;const id=actor(d);if(id){S.typing[id]=t.value?Date.now()+2500:0;typing()}}
+if(f)U[k].form[f]=t.value});
+document.addEventListener('change',e=>{const t=e.target,{s,k,img}=t.dataset;
+if(s){U[k][s]=s==='stat'?+t.value:t.value;if(s==='edit'){U[k].form=null;render()}}
+if(img&&t.files[0])createImageBitmap(t.files[0]).then(b=>{const c=document.createElement('canvas'),m=Math.min(b.width,b.height);c.width=c.height=128;c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,128,128);if(U[img].form)U[img].form.img=c.toDataURL('image/jpeg',.8)})});
+const AT=/@([^\s@]*)$/;
+function suggest(t){const k=t.dataset.d,m=t.value.slice(0,t.selectionStart).match(AT);
+$(`[data-pop="${k}"]`).innerHTML=m?mentions(k).filter(n=>n.startsWith(m[1])&&n!==m[1]).map(n=>`<button data-m="${esc(n)}" data-k="${k}">@${esc(n)}</button>`).join(''):''}
+document.addEventListener('input',e=>{if(e.target.dataset.d)suggest(e.target)});
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-m]'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.k,t=$(`[data-d="${k}"]`),c=t.selectionStart,head=t.value.slice(0,c).replace(AT,()=>'@'+b.dataset.m+' ');
+t.value=U[k].draft=head+t.value.slice(c);t.focus();t.setSelectionRange(head.length,head.length);suggest(t)});
+document.addEventListener('keydown',e=>{const d=e.target.dataset.d;if(d&&e.key==='Enter'&&e.shiftKey&&!e.isComposing){e.preventDefault();send(d)}});
+document.addEventListener('input',e=>{const {u,k,d}=e.target.dataset;if(u)U[k][u]=e.target.value;if(d)commit()});
+document.addEventListener('compositionstart',()=>composing=true);
+document.addEventListener('compositionend',()=>{composing=false;if(dirty){dirty=false;setTimeout(render)}});
+(async()=>{if(SES){if(SES.role==='test')SES.role='gm';try{await open(SES.room,false);if(SES.role==='play'){U.play.slot=SES.slot;U.play.ok=true}if(SES.uid)U.watch.obs=SES.uid}catch(e){SES=null}}render()})();
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&push&&SES){commit();apply(await push.load(),true)}});
+</script></body></html>
