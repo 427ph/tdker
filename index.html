@@ -61,7 +61,7 @@ async function connect(room,onChange){
   if(env.VITE_SUPABASE_URL){
     const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
     const db=createClient(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_ANON_KEY);
-    const ch=db.channel('room-'+room).on('postgres_changes',{event:'*',schema:'public',table:'kv',filter:'room=eq.'+room},p=>{if(p.new)onChange({[p.new.key]:p.new.value});}).subscribe(s=>{if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')console.warn('realtime fallback:',s);});
+    const ch=db.channel('room-'+room).on('postgres_changes',{event:'*',schema:'public',table:'kv',filter:'room=eq.'+room},p=>{if(p.new){clearTimeout(window.__tdkT);window.__tdkP={...(window.__tdkP||{}),[p.new.key]:p.new.value};window.__tdkT=setTimeout(()=>{const d=window.__tdkP;window.__tdkP=null;onChange(d);},120);}}).subscribe(s=>{if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')console.warn('realtime fallback:',s);});
     const push=async c=>{const {error}=await db.from('kv').upsert(Object.entries(c).map(([key,value])=>({room,key,value})));if(error)console.error(error)};
     push.load=async()=>{const all={};for(let from=0;;from+=1000){const {data,error}=await db.from('kv').select('key,value').eq('room',room).order('key').range(from,from+999);if(error)throw error;data.forEach(r=>all[r.key]=r.value);if(data.length<1000)return all}};
     return push;
